@@ -1,83 +1,212 @@
 {
   "kanal_adi": "@senaryo_adi",
   "bolum_etiketi": "BÖLÜM 1",
-  "ana_baslik": "ZOMBİ İSTİLASI BAŞLADI",
   "ses": "tr-TR-AhmetNeural",
   "ses_pitch": "-8Hz",
   "ses_hiz": "-4%",
-  "harita_stili": "dunya",
+  "arkaplan_sesi": true,
   "sahneler": [
     {
-      "ust_baslik": "1. DALGA: İLK VAKA",
-      "metin": "Gece saat üçte tüm telefonlara aynı acil durum uyarısı geldi. Salgın liman bölgesinden hızla yayılıyor.",
+      "zaman": "02:00",
+      "etiket": "BEKLEMEDİ",
+      "ust_baslik": "1. DALGA: İLK HAREKET",
+      "metin": "Gece saat ikide radarlar aynı anda kırmızıya döndü. Sınır hattından kalkan ilk füze dalgası batıya yöneldi.",
       "renk": "#ff3b30",
       "ulke_kodlari": [
-        "TUR"
-      ],
-      "odak": [
-        41.01,
-        28.98
-      ],
-      "zoom_baslangic": 2.2,
-      "zoom_bitis": 4.2,
-      "vurgu_kelime": "liman"
-    },
-    {
-      "ust_baslik": "2. DALGA: KARANTİNA",
-      "metin": "Avrupa ve Balkanlar sınır kapılarını birer birer kapattı. Şehir merkezlerinde elektrikler tamamen kesildi.",
-      "renk": "#ff9500",
-      "ulke_kodlari": [
         "TUR",
-        "BGR",
-        "GRC",
-        "SRB",
-        "ROU"
+        "SYR"
       ],
       "odak": [
-        42.7,
-        24.5
+        38.5,
+        34.0
       ],
       "zoom_baslangic": 3.0,
       "zoom_bitis": 3.8,
-      "vurgu_kelime": "sınır"
+      "vurgu_kelime": "radarlar",
+      "fuzeler": [
+        {
+          "kaynak": [
+            36.2,
+            37.1
+          ],
+          "hedef": [
+            39.9,
+            32.8
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.1,
+          "bitis": 0.72
+        },
+        {
+          "kaynak": [
+            35.5,
+            36.5
+          ],
+          "hedef": [
+            37.0,
+            35.3
+          ],
+          "renk": "#ff9500",
+          "baslangic": 0.2,
+          "bitis": 0.8
+        }
+      ],
+      "patlamalar": [
+        {
+          "konum": [
+            39.9,
+            32.8
+          ],
+          "renk": "#ff9500",
+          "baslangic": 0.72
+        },
+        {
+          "konum": [
+            37.0,
+            35.3
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.8
+        }
+      ]
     },
     {
-      "ust_baslik": "3. DALGA: KÜRESEL ALARM",
-      "metin": "Kriz artık tek bir bölgeyle sınırlı değil. Hava sahaları kapatıldı ve tüm kıta tam karantinaya alındı.",
+      "zaman": "02:18",
+      "etiket": "GÖKYÜZÜ KARARIR",
+      "ust_baslik": "2. DALGA: HAVA KARŞILIĞI",
+      "metin": "Dakikalar içinde üslerden kalkan uçaklar ve insansız hava araçları hava sahasını tamamen kapattı.",
       "renk": "#0a84ff",
       "ulke_kodlari": [
         "TUR",
-        "DEU",
-        "AUT",
-        "ITA",
-        "FRA",
-        "UKR",
-        "POL",
-        "BGR",
-        "GRC"
+        "GRC",
+        "BGR"
       ],
       "odak": [
-        47.5,
-        16.5
+        39.2,
+        27.5
       ],
-      "zoom_baslangic": 2.6,
-      "zoom_bitis": 2.0,
-      "vurgu_kelime": "karantinaya"
+      "zoom_baslangic": 3.4,
+      "zoom_bitis": 4.1,
+      "vurgu_kelime": "tamamen",
+      "ucaklar": [
+        {
+          "kaynak": [
+            39.9,
+            32.8
+          ],
+          "hedef": [
+            38.5,
+            25.0
+          ],
+          "renk": "#0a84ff",
+          "adet": 3,
+          "baslangic": 0.0,
+          "bitis": 0.9
+        },
+        {
+          "kaynak": [
+            40.2,
+            29.0
+          ],
+          "hedef": [
+            41.5,
+            23.5
+          ],
+          "renk": "#32d74b",
+          "adet": 2,
+          "baslangic": 0.15,
+          "bitis": 0.95
+        }
+      ],
+      "patlamalar": [
+        {
+          "konum": [
+            38.5,
+            25.0
+          ],
+          "renk": "#ff9500",
+          "baslangic": 0.82
+        }
+      ]
+    },
+    {
+      "zaman": "03:05",
+      "etiket": "ÇOK GEÇ",
+      "ust_baslik": "3. DALGA: BÖLGESEL ALARM",
+      "metin": "Kriz artık sadece iki ülkeyle sınırlı değil. Tüm Doğu Akdeniz ve Balkanlar tam alarm durumuna geçti.",
+      "renk": "#ff9500",
+      "ulke_kodlari": [
+        "TUR",
+        "GRC",
+        "BGR",
+        "ROU",
+        "SRB",
+        "CYP",
+        "ISR",
+        "EGY"
+      ],
+      "odak": [
+        38.0,
+        29.0
+      ],
+      "zoom_baslangic": 2.8,
+      "zoom_bitis": 2.1,
+      "vurgu_kelime": "alarm",
+      "fuzeler": [
+        {
+          "kaynak": [
+            32.0,
+            34.8
+          ],
+          "hedef": [
+            35.2,
+            33.4
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.1,
+          "bitis": 0.65
+        },
+        {
+          "kaynak": [
+            38.0,
+            23.7
+          ],
+          "hedef": [
+            41.0,
+            28.9
+          ],
+          "renk": "#ff9500",
+          "baslangic": 0.25,
+          "bitis": 0.82
+        }
+      ],
+      "patlamalar": [
+        {
+          "konum": [
+            35.2,
+            33.4
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.65
+        }
+      ]
     }
   ],
   "kapanis": {
-    "ust_baslik": "BÖLÜM 1 SONU",
+    "zaman": "SABAH",
+    "etiket": "BÖLÜM 1 SONU",
+    "ust_baslik": "SAVAŞ YENİ BAŞLIYOR",
     "alt_yazi": "Devamı 2. Bölümde...",
     "renk": "#ff3b30",
     "odak": [
-      41.01,
-      28.98
+      39.0,
+      31.0
     ],
     "zoom_baslangic": 3.2,
-    "zoom_bitis": 1.6,
+    "zoom_bitis": 1.8,
     "ulke_kodlari": [
       "TUR"
     ],
-    "metin": "İlk yirmi dört saat doldu ama asıl kabus henüz yeni başlıyor. Devamı ikinci bölümde."
+    "metin": "İlk gece sona erdi ama asıl kırılma noktası şimdi başlıyor. Devamı ikinci bölümde."
   }
 }
