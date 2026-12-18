@@ -1,12 +1,12 @@
-# Otomatik Senaryo Reels Üretici v4 (Net Bölgesel Harita + Çift Ses Motoru)
+# Senaryo Reels Üretici v5 (Tam Paket)
 
-## Yenilikler
-- **Cam gibi net bölgesel harita:** Tüm dünyadan küçük kare kırpıp büyütmek yerine, her sahnenin odak bölgesi doğrudan **1620x2880** çözünürlükte ve yüksek detaylı GeoJSON (`datasets/geo-countries`) ile tek sefer çizilir.
-- **Akıcı seslendirme (Çift motor):**
-  - GitHub Secrets içine `GEMINI_API_KEY` eklersen otomatik olarak **Gemini 3.8 Flash TTS** (`Charon`, ücretsiz katman) kullanır.
-  - Anahtar eklemezsen veya kota dolarsa otomatik olarak daha temiz/akıcı ayarlanmış **Edge TTS** (`pitch=-2Hz`, `rate=+0%`) ile devam eder.
+## İçerik
+- **senaryo.json:** "İstanbul Boğazı 30 Gün Kapanırsa?" (6 sahnelik, baştan sona bağlantılı senaryo)
+- **uret.py:** Sahneye göre farklı harita/renk/efekt ve üçlü ses motoru (ElevenLabs -> Gemini TTS -> Edge TTS `tr-TR-EmelNeural`)
+- **.github/workflows/video_uret.yml:** GitHub Actions otomatik video üretim akışı
+- **requirements.txt:** Gerekli Python paketleri
 
-## GitHub Secret Ekleme (İsteğe bağlı ama önerilir)
-1. Google AI Studio'dan ücretsiz `GEMINI_API_KEY` al.
-2. GitHub repo -> **Settings -> Secrets and variables -> Actions -> New repository secret**.
-3. Name: `GEMINI_API_KEY`, Value: anahtarın.
+## Kullanım
+1. ZIP içindeki dosyaları (`.github/workflows/video_uret.yml` dahil) GitHub reponun ana dizinine yükleyip eskisinin üzerine yaz.
+2. (İsteğe bağlı) `Settings -> Secrets and variables -> Actions` kısmına `ELEVENLABS_API_KEY` ekle.
+3. **Actions -> Senaryo Video Uret -> Run workflow** ile çalıştır.

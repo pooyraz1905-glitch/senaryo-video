@@ -1,216 +1,283 @@
 {
   "kanal_adi": "@senaryo_adi",
-  "bolum_etiketi": "BÖLÜM 1",
   "ses_motoru": "otomatik",
+  "elevenlabs_voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "elevenlabs_model": "eleven_multilingual_v2",
   "gemini_ses": "Charon",
   "gemini_model": "gemini-3.8-flash-tts",
-  "gemini_stil": "Doğal, akıcı, net diksiyonlu ve hafif gerilimli bir belgesel anlatıcısı tonuyla Türkçe oku.",
-  "edge_ses": "tr-TR-AhmetNeural",
-  "edge_pitch": "-2Hz",
-  "edge_hiz": "+0%",
+  "gemini_stil": "Doğal, tempolu, merak uyandıran bir belgesel anlatıcısı gibi Türkçe oku.",
+  "edge_ses": "tr-TR-EmelNeural",
+  "edge_pitch": "+0Hz",
+  "edge_hiz": "+4%",
   "arkaplan_sesi": true,
   "sahneler": [
     {
-      "zaman": "02:00",
-      "etiket": "BEKLEMEDİ",
-      "ust_baslik": "1. DALGA: İLK HAREKET",
-      "metin": "Gece saat ikide radarlar aynı anda kırmızıya döndü. Sınır hattından kalkan ilk füze dalgası batıya yöneldi.",
-      "renk": "#ff3b30",
+      "tur": "giris",
+      "zaman": "GÜN 1",
+      "etiket": "KÜRESEL KİLİT",
+      "ust_baslik": "BOĞAZLAR KAPANIRSA?",
+      "metin": "Her gün yüzlerce geminin geçtiği İstanbul Boğazı bu gece tamamen kapandı. Tek bir dev kaza, tüm dengeyi değiştirmeye yetti.",
+      "renk": "#38bdf8",
       "ulke_kodlari": [
-        "TUR",
-        "SYR"
+        "TUR"
       ],
       "odak": [
-        38.5,
+        41.1,
+        29.0
+      ],
+      "zoom_baslangic": 3.4,
+      "zoom_bitis": 4.5,
+      "vurgu_kelime": "kapandı",
+      "grid_efekt": true
+    },
+    {
+      "tur": "yayilma",
+      "zaman": "GÜN 3",
+      "etiket": "KARADENİZ KAPANI",
+      "ust_baslik": "TAHIL VE YAKIT MAHSUR",
+      "metin": "Sadece üç günde Karadeniz'deki yüzlerce yük gemisi dışarı çıkamaz oldu. Ukrayna, Rusya ve Romanya'dan dünyaya giden tahıl hattı bıçak gibi kesildi.",
+      "renk": "#f59e0b",
+      "ulke_kodlari": [
+        "UKR",
+        "RUS",
+        "ROU",
+        "BGR",
+        "GEO",
+        "TUR"
+      ],
+      "odak": [
+        43.5,
         34.0
       ],
-      "zoom_baslangic": 3.0,
-      "zoom_bitis": 3.8,
-      "vurgu_kelime": "radarlar",
+      "zoom_baslangic": 2.0,
+      "zoom_bitis": 2.6,
+      "vurgu_kelime": "kesildi",
       "fuzeler": [
         {
           "kaynak": [
-            36.2,
-            37.1
+            46.4,
+            30.7
           ],
           "hedef": [
-            39.9,
-            32.8
+            41.2,
+            29.1
           ],
-          "renk": "#ff3b30",
+          "renk": "#f59e0b",
           "baslangic": 0.1,
+          "bitis": 0.6
+        },
+        {
+          "kaynak": [
+            44.2,
+            28.6
+          ],
+          "hedef": [
+            41.2,
+            29.1
+          ],
+          "renk": "#fbbf24",
+          "baslangic": 0.25,
           "bitis": 0.72
         },
         {
           "kaynak": [
-            35.5,
-            36.5
+            44.6,
+            37.8
           ],
           "hedef": [
-            37.0,
-            35.3
+            41.2,
+            29.1
           ],
-          "renk": "#ff9500",
-          "baslangic": 0.2,
-          "bitis": 0.8
+          "renk": "#f97316",
+          "baslangic": 0.35,
+          "bitis": 0.85
         }
       ],
       "patlamalar": [
         {
           "konum": [
-            39.9,
-            32.8
+            41.2,
+            29.1
           ],
-          "renk": "#ff9500",
-          "baslangic": 0.72
-        },
-        {
-          "konum": [
-            37.0,
-            35.3
-          ],
-          "renk": "#ff3b30",
-          "baslangic": 0.8
+          "renk": "#f59e0b",
+          "baslangic": 0.75
         }
       ]
     },
     {
-      "zaman": "02:18",
-      "etiket": "GÖKYÜZÜ KARARIR",
-      "ust_baslik": "2. DALGA: HAVA KARŞILIĞI",
-      "metin": "Dakikalar içinde üslerden kalkan uçaklar ve insansız hava araçları hava sahasını tamamen kapattı.",
-      "renk": "#0a84ff",
-      "ulke_kodlari": [
-        "TUR",
-        "GRC",
-        "BGR"
-      ],
-      "odak": [
-        39.2,
-        27.5
-      ],
-      "zoom_baslangic": 3.4,
-      "zoom_bitis": 4.1,
-      "vurgu_kelime": "tamamen",
-      "ucaklar": [
-        {
-          "kaynak": [
-            39.9,
-            32.8
-          ],
-          "hedef": [
-            38.5,
-            25.0
-          ],
-          "renk": "#0a84ff",
-          "adet": 3,
-          "baslangic": 0.0,
-          "bitis": 0.9
-        },
-        {
-          "kaynak": [
-            40.2,
-            29.0
-          ],
-          "hedef": [
-            41.5,
-            23.5
-          ],
-          "renk": "#32d74b",
-          "adet": 2,
-          "baslangic": 0.15,
-          "bitis": 0.95
-        }
-      ],
-      "patlamalar": [
-        {
-          "konum": [
-            38.5,
-            25.0
-          ],
-          "renk": "#ff9500",
-          "baslangic": 0.82
-        }
-      ]
-    },
-    {
-      "zaman": "03:05",
-      "etiket": "ÇOK GEÇ",
-      "ust_baslik": "3. DALGA: BÖLGESEL ALARM",
-      "metin": "Kriz artık sadece iki ülkeyle sınırlı değil. Tüm Doğu Akdeniz ve Balkanlar tam alarm durumuna geçti.",
+      "tur": "sebep",
+      "zaman": "GÜN 7",
+      "etiket": "BÜYÜK YIĞILMA",
+      "ust_baslik": "EGE VE MARMARA DOLDU",
+      "metin": "Yedinci günde bekleyen gemi sayısı bini aştı. Marmara'dan Ege'ye kadar deniz trafiği kilitlenirken, sigorta ve navlun ücretleri üçe katlandı.",
       "renk": "#ff9500",
       "ulke_kodlari": [
         "TUR",
-        "GRC",
-        "BGR",
-        "ROU",
-        "SRB",
-        "CYP",
-        "ISR",
-        "EGY"
+        "GRC"
       ],
       "odak": [
-        38.0,
-        29.0
+        39.5,
+        26.8
       ],
       "zoom_baslangic": 2.8,
-      "zoom_bitis": 2.1,
-      "vurgu_kelime": "alarm",
-      "fuzeler": [
+      "zoom_bitis": 3.6,
+      "vurgu_kelime": "katlandı",
+      "ucaklar": [
         {
           "kaynak": [
-            32.0,
-            34.8
+            37.0,
+            25.2
           ],
           "hedef": [
-            35.2,
-            33.4
+            40.1,
+            26.3
           ],
-          "renk": "#ff3b30",
-          "baslangic": 0.1,
+          "renk": "#ff9500",
+          "adet": 2,
+          "baslangic": 0.05,
           "bitis": 0.65
         },
         {
           "kaynak": [
-            38.0,
-            23.7
+            38.2,
+            24.5
           ],
           "hedef": [
-            41.0,
-            28.9
+            40.6,
+            27.5
           ],
-          "renk": "#ff9500",
+          "renk": "#fbbf24",
+          "adet": 2,
           "baslangic": 0.25,
-          "bitis": 0.82
+          "bitis": 0.88
+        }
+      ]
+    },
+    {
+      "tur": "turkiye",
+      "zaman": "GÜN 15",
+      "etiket": "AVRUPA ETKİSİ",
+      "ust_baslik": "KARAYOLU ÇÖKME NOKTASINDA",
+      "metin": "Gemiler bekleyince bütün yük tırlara bindi. Bulgaristan ve Sırbistan sınırlarında kilometrelerce kuyruk oluştu, Avrupa'da raflar ve akaryakıt fiyatları fırladı.",
+      "renk": "#ff3b30",
+      "ulke_kodlari": [
+        "TUR",
+        "BGR",
+        "SRB",
+        "HUN",
+        "AUT",
+        "DEU"
+      ],
+      "odak": [
+        44.2,
+        21.5
+      ],
+      "zoom_baslangic": 2.0,
+      "zoom_bitis": 2.7,
+      "vurgu_kelime": "fırladı",
+      "fuzeler": [
+        {
+          "kaynak": [
+            41.7,
+            26.3
+          ],
+          "hedef": [
+            42.7,
+            23.3
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.08,
+          "bitis": 0.42
+        },
+        {
+          "kaynak": [
+            42.7,
+            23.3
+          ],
+          "hedef": [
+            44.8,
+            20.4
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.32,
+          "bitis": 0.66
+        },
+        {
+          "kaynak": [
+            44.8,
+            20.4
+          ],
+          "hedef": [
+            48.2,
+            16.3
+          ],
+          "renk": "#ef4444",
+          "baslangic": 0.55,
+          "bitis": 0.88
         }
       ],
       "patlamalar": [
         {
           "konum": [
-            35.2,
-            33.4
+            41.7,
+            26.3
           ],
           "renk": "#ff3b30",
-          "baslangic": 0.65
+          "baslangic": 0.42
+        },
+        {
+          "konum": [
+            44.8,
+            20.4
+          ],
+          "renk": "#ff3b30",
+          "baslangic": 0.66
         }
       ]
+    },
+    {
+      "tur": "kriz",
+      "zaman": "GÜN 30",
+      "etiket": "ZİNCİRLEME KRİZ",
+      "ust_baslik": "KÜRESEL GIDA ŞOKU",
+      "metin": "Bir ayın sonunda Orta Doğu ve Kuzey Afrika'da ekmek krizi başladı. Sadece birkaç kilometrelik bir su yolu, yarım kıtanın ticaretini durdurdu.",
+      "renk": "#ef4444",
+      "ulke_kodlari": [
+        "EGY",
+        "LBY",
+        "TUN",
+        "DZA",
+        "MAR",
+        "JOR",
+        "SAU",
+        "TUR"
+      ],
+      "odak": [
+        33.5,
+        22.0
+      ],
+      "zoom_baslangic": 1.3,
+      "zoom_bitis": 1.8,
+      "vurgu_kelime": "durdurdu",
+      "grid_efekt": true
     }
   ],
   "kapanis": {
-    "zaman": "SABAH",
-    "etiket": "BÖLÜM 1 SONU",
-    "ust_baslik": "SAVAŞ YENİ BAŞLIYOR",
-    "alt_yazi": "Devamı 2. Bölümde...",
-    "renk": "#ff3b30",
+    "tur": "kapanis",
+    "zaman": "SONUÇ",
+    "etiket": "SENARYO SONU",
+    "ust_baslik": "ASLINDA TEK BİR KANAL",
+    "alt_yazi": "Sence 30 günde neler değişirdi?",
+    "renk": "#fbbf24",
     "odak": [
-      39.0,
-      31.0
+      41.1,
+      29.0
     ],
-    "zoom_baslangic": 3.2,
+    "zoom_baslangic": 3.0,
     "zoom_bitis": 1.8,
     "ulke_kodlari": [
       "TUR"
     ],
-    "metin": "İlk gece sona erdi ama asıl kırılma noktası şimdi başlıyor. Devamı ikinci bölümde."
+    "metin": "Bir boğazın kapanması bile tüm dünyayı sarsmaya yetti. Peki ya Süveyş Kanalı ile aynı anda kapanırsa? Yorumlarda tahminini yaz."
   }
 }

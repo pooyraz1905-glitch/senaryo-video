@@ -11,7 +11,6 @@ import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH, HEIGHT = 1080, 1920
-# Sahneye özel bölgesel harita tuvali (1.5x süper örnekleme -> zoom yapıldığında bile cam gibi net!)
 CANVAS_W, CANVAS_H = 1620, 2880
 FPS = 30
 OUT_DIR = "cikti"
@@ -19,7 +18,6 @@ CACHE_DIR = "cache"
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-# Öncelik: Yüksek çözünürlüklü ülke sınırları (sahne başına 1 kez, bölge filtresiyle çizilir)
 GEOJSON_URLS = [
     "https://raw.githubusercontent.com/datasets/geo-countries/main/data/countries.geojson",
     "https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json",
@@ -85,16 +83,28 @@ def merc_y(lat):
     return math.degrees(math.log(math.tan(math.pi / 4.0 + rad / 2.0)))
 
 
-def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlari, vurgu_rgb):
-    """
-    Sadece sahnenin ihtiyaç duyduğu bölgeyi doğrudan CANVAS_W x CANVAS_H (1620x2880)
-    çözünürlükte çizer. Tüm dünya haritasından küçük kare kırpıp büyütmediği için
-    yakınlaştırmada sıfır bulanıklık olur.
-    """
-    img = Image.new("RGB", (CANVAS_W, CANVAS_H), (7, 11, 20))
+def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlari, vurgu_rgb, sahne_turu="normal"):
+    # Sahne türüne göre hafif farklı okyanus/kara tonları (hepsi aynı görünmesin)
+    if sahne_turu == "sebep":
+        bg = (10, 8, 24)
+        kara = (24, 20, 44, 255)
+        sinir = (92, 74, 152, 195)
+    elif sahne_turu == "kriz":
+        bg = (8, 8, 12)
+        kara = (16, 16, 22, 255)
+        sinir = (66, 66, 86, 180)
+    elif sahne_turu == "kapanis":
+        bg = (10, 12, 18)
+        kara = (20, 26, 36, 255)
+        sinir = (80, 96, 120, 185)
+    else:
+        bg = (7, 11, 20)
+        kara = (22, 32, 49, 255)
+        sinir = (74, 102, 144, 195)
+
+    img = Image.new("RGB", (CANVAS_W, CANVAS_H), bg)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Sahnenin en geniş görüş alanına göre piksel/derece ölçeği (biraz pay ile)
     scale = (CANVAS_W / 120.0) * max(0.8, z_min) * 0.92
     center_my = merc_y(odak_lat)
 
@@ -103,26 +113,23 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
         y = -(merc_y(lat) - center_my) * scale + CANVAS_H / 2.0
         return x, y
 
-    # Taktik ızgara (enlem/boylam çizgileri gibi düzenli)
+    # Hafif ızgara
     for x in range(0, CANVAS_W, 135):
-        draw.line([(x, 0), (x, CANVAS_H)], fill=(110, 150, 210, 18), width=1)
+        draw.line([(x, 0), (x, CANVAS_H)], fill=(120, 155, 210, 16), width=1)
     for y in range(0, CANVAS_H, 135):
-        draw.line([(0, y), (CANVAS_W, y)], fill=(110, 150, 210, 18), width=1)
+        draw.line([(0, y), (CANVAS_W, y)], fill=(120, 155, 210, 16), width=1)
 
     if not geo_data:
         return img, to_px
 
-    # Hızlı filtreleme için yaklaşık lon/lat sınırları
-    half_lon = (CANVAS_W / 2.0) / scale + 6.0
+    half_lon = (CANVAS_W / 2.0) / scale + 8.0
     lon_lo, lon_hi = odak_lon - half_lon, odak_lon + half_lon
-    lat_span = (CANVAS_H / 2.0) / scale + 8.0
+    lat_span = (CANVAS_H / 2.0) / scale + 10.0
     lat_lo, lat_hi = odak_lat - lat_span, odak_lat + lat_span
 
     kod_set = {k.upper() for k in (ulke_kodlari or [])}
-    kara_renk = (22, 32, 49, 255)
-    sinir_renk = (74, 102, 144, 195)
     vurgu_ic = (*vurgu_rgb, 115)
-    vurgu_glow = (*vurgu_rgb, 78)
+    vurgu_glow = (*vurgu_rgb, 75)
     vurgu_dis = (*vurgu_rgb, 255)
 
     def ring_gorunur_mu(ring):
@@ -149,11 +156,11 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
             vurgular.append((gtype, coords))
             continue
         if gtype == "Polygon" and coords:
-            ciz_ring(coords[0], kara_renk, sinir_renk, 2)
+            ciz_ring(coords[0], kara, sinir, 2)
         elif gtype == "MultiPolygon":
             for poly in coords:
                 if poly:
-                    ciz_ring(poly[0], kara_renk, sinir_renk, 2)
+                    ciz_ring(poly[0], kara, sinir, 2)
 
     for gtype, coords in vurgular:
         if gtype == "Polygon" and coords:
@@ -167,9 +174,7 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
 
 
 def canvas_to_screen(mx, my, left, top, crop_w, crop_h):
-    sx = (mx - left) / crop_w * WIDTH
-    sy = (my - top) / crop_h * HEIGHT
-    return sx, sy
+    return (mx - left) / crop_w * WIDTH, (my - top) / crop_h * HEIGHT
 
 
 def ciz_fuze_yayi(draw, p1, p2, renk_rgb, t):
@@ -179,7 +184,7 @@ def ciz_fuze_yayi(draw, p1, p2, renk_rgb, t):
     dx, dy = p2[0] - p1[0], p2[1] - p1[1]
     dist = math.hypot(dx, dy)
     cx = (p1[0] + p2[0]) / 2.0
-    cy = (p1[1] + p2[1]) / 2.0 - max(90.0, dist * 0.28)
+    cy = (p1[1] + p2[1]) / 2.0 - max(80.0, dist * 0.25)
 
     adimlar = 36
     max_i = max(2, int(adimlar * t))
@@ -192,7 +197,6 @@ def ciz_fuze_yayi(draw, p1, p2, renk_rgb, t):
 
     draw.line(pts, fill=(*renk_rgb, 95), width=10)
     draw.line(pts, fill=(*renk_rgb, 245), width=4)
-
     if t < 0.99:
         hx, hy = pts[-1]
         draw.ellipse([hx - 11, hy - 11, hx + 11, hy + 11], fill=(*renk_rgb, 145))
@@ -215,13 +219,13 @@ def ciz_ucak_ikonu(draw, x, y, angle_rad, renk_rgb, boyut=22):
 def ciz_patlama(draw, x, y, renk_rgb, p):
     if p <= 0.0 or p >= 1.0:
         return
-    r1 = int(14 + p * 145)
+    r1 = int(14 + p * 140)
     a1 = int((1.0 - p) * 230)
     draw.ellipse([x - r1, y - r1, x + r1, y + r1], outline=(*renk_rgb, a1), width=6)
     if p < 0.55:
-        r2 = int(10 + (p / 0.55) * 65)
-        a2 = int((1.0 - p / 0.55) * 200)
-        draw.ellipse([x - r2, y - r2, x + r2, y + r2], fill=(255, 220, 120, a2))
+        r2 = int(10 + (p / 0.55) * 60)
+        a2 = int((1.0 - p / 0.55) * 195)
+        draw.ellipse([x - r2, y - r2, x + r2, y + r2], fill=(255, 225, 130, a2))
 
 
 def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_metni, vurgu_kelime, kanal_adi, kapanis_mi=False, alt_yazi=None):
@@ -231,20 +235,20 @@ def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_
     font_tag = load_font(34, True)
     font_time = load_font(32, True)
     font_head = load_font(52, True)
-    font_sub = load_font(48, True)
+    font_sub = load_font(46, True)
     font_alt = load_font(44, True)
     font_wm = load_font(32, True)
 
     for y in range(0, 350, 4):
-        alpha = int(205 * (1.0 - y / 350.0))
+        alpha = int(210 * (1.0 - y / 350.0))
         draw.rectangle([0, y, WIDTH, y + 4], fill=(5, 9, 16, alpha))
-    for y in range(HEIGHT - 540, HEIGHT, 4):
-        t = (y - (HEIGHT - 540)) / 540.0
-        alpha = int(220 * t)
+    for y in range(HEIGHT - 560, HEIGHT, 4):
+        t = (y - (HEIGHT - 560)) / 560.0
+        alpha = int(225 * t)
         draw.rectangle([0, y, WIDTH, y + 4], fill=(5, 9, 16, alpha))
 
     m, blen = 52, 62
-    c = (255, 255, 255, 130)
+    c = (255, 255, 255, 125)
     for (x, y, dx, dy) in [
         (m, m, 1, 1), (WIDTH - m, m, -1, 1),
         (m, HEIGHT - m, 1, -1), (WIDTH - m, HEIGHT - m, -1, -1)
@@ -253,7 +257,7 @@ def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_
         draw.line([(x, y), (x, y + dy * blen)], fill=c, width=4)
 
     tw = draw.textlength(etiket, font=font_tag)
-    pad = 34
+    pad = 32
     rx1 = int(WIDTH // 2 - tw / 2 - pad)
     rx2 = int(WIDTH // 2 + tw / 2 + pad)
     draw.rounded_rectangle([rx1, 102, rx2, 166], radius=16, fill=(*renk_rgb, 235))
@@ -277,13 +281,13 @@ def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_
         )
         draw.text(((WIDTH - aw) / 2, HEIGHT // 2 - 24), alt_yazi, font=font_alt, fill=(255, 214, 10))
 
-    lines = metin_satirla(draw, altyazi_metni, font_sub, WIDTH - 180)
-    box_h = len(lines) * 70 + 54
-    box_top = HEIGHT - 326 - box_h
-    draw.rounded_rectangle([70, box_top, WIDTH - 70, box_top + box_h], radius=24, fill=(0, 0, 0, 185))
+    lines = metin_satirla(draw, altyazi_metni, font_sub, WIDTH - 170)
+    box_h = len(lines) * 68 + 52
+    box_top = HEIGHT - 320 - box_h
+    draw.rounded_rectangle([65, box_top, WIDTH - 65, box_top + box_h], radius=24, fill=(0, 0, 0, 185))
 
     vurgu = (vurgu_kelime or "").lower()
-    y = box_top + 27
+    y = box_top + 26
     for line in lines:
         line_w = draw.textlength(line, font=font_sub)
         x = (WIDTH - line_w) / 2
@@ -292,15 +296,43 @@ def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_
             renk = (255, 214, 10) if (vurgu and vurgu in temiz) else (255, 255, 255)
             draw.text((x, y), w + " ", font=font_sub, fill=renk)
             x += draw.textlength(w + " ", font=font_sub)
-        y += 70
+        y += 68
 
     wm_w = draw.textlength(kanal_adi, font=font_wm)
     draw.text(((WIDTH - wm_w) / 2, HEIGHT - 146), kanal_adi, font=font_wm, fill=(210, 215, 225, 200))
     return ov
 
 
+def elevenlabs_tts_uret(metin, cikti_mp3, api_key, voice_id, model_id="eleven_multilingual_v2"):
+    """ElevenLabs API ile en doğal, insanî Türkçe seslendirme (ücretsiz plan: ayda ~10.000 kredi)."""
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    payload = {
+        "text": metin,
+        "model_id": model_id,
+        "voice_settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.80,
+            "style": 0.35,
+            "use_speaker_boost": True
+        }
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "xi-api-key": api_key,
+            "Accept": "audio/mpeg"
+        },
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = resp.read()
+    with open(cikti_mp3, "wb") as f:
+        f.write(data)
+
+
 def gemini_tts_uret(metin, cikti_wav, api_key, model="gemini-3.8-flash-tts", voice_name="Charon", stil=""):
-    """Gemini API TTS ile doğal, akıcı stüdyo seslendirme üretir."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     prompt_text = f"{stil}\n\n{metin}".strip() if stil else metin
     payload = {
@@ -323,10 +355,8 @@ def gemini_tts_uret(metin, cikti_wav, api_key, model="gemini-3.8-flash-tts", voi
     with urllib.request.urlopen(req, timeout=60) as resp:
         res = json.loads(resp.read().decode("utf-8"))
 
-    part = res["candidates"][0]["content"]["parts"][0]
-    audio_b64 = part["inlineData"]["data"]
+    audio_b64 = res["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
     pcm_bytes = base64.b64decode(audio_b64)
-    # Gemini TTS varsayılan PCM: 24kHz, 16-bit, mono
     with wave.open(cikti_wav, "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -341,55 +371,67 @@ async def edge_tts_uret(metin, ses, pitch, rate, ham_yol):
 
 def ses_hazirla(ad, metin, ayarlar):
     """
-    Önce GEMINI_API_KEY varsa Gemini TTS dener (en doğal ve akıcı Türkçe).
-    Anahtar yoksa veya kota dolarsa otomatik olarak temiz ayarlı Edge TTS'e düşer.
+    Sıralama:
+      1) ELEVENLABS_API_KEY varsa -> ElevenLabs Multilingual v2 (en gerçekçi)
+      2) GEMINI_API_KEY varsa     -> Gemini TTS (doğal belgesel tonu)
+      3) Hiçbiri yoksa / kota     -> Edge TTS (tr-TR-EmelNeural varsayılan; eski Ahmet'ten farklı ve daha akıcı)
     """
     motor = ayarlar.get("ses_motoru", "otomatik").lower()
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    el_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
     ham_dosya = None
 
-    if motor in ("otomatik", "gemini") and api_key:
+    if motor in ("otomatik", "elevenlabs") and el_key:
+        try:
+            mp3_yol = os.path.join(OUT_DIR, f"{ad}_el.mp3")
+            elevenlabs_tts_uret(
+                metin=metin,
+                cikti_mp3=mp3_yol,
+                api_key=el_key,
+                voice_id=ayarlar.get("elevenlabs_voice_id", "JBFqnCBsd6RMkjVDRZzb"),
+                model_id=ayarlar.get("elevenlabs_model", "eleven_multilingual_v2")
+            )
+            print(f"[{ad}] Ses motoru: ElevenLabs")
+            ham_dosya = mp3_yol
+        except Exception as e:
+            print(f"[{ad}] ElevenLabs hatası ({e}), yedek motora geçiliyor...")
+
+    if ham_dosya is None and motor in ("otomatik", "gemini") and gm_key:
         try:
             wav_yol = os.path.join(OUT_DIR, f"{ad}_gemini.wav")
             gemini_tts_uret(
                 metin=metin,
                 cikti_wav=wav_yol,
-                api_key=api_key,
+                api_key=gm_key,
                 model=ayarlar.get("gemini_model", "gemini-3.8-flash-tts"),
                 voice_name=ayarlar.get("gemini_ses", "Charon"),
                 stil=ayarlar.get("gemini_stil", "")
             )
             print(f"[{ad}] Ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')})")
             ham_dosya = wav_yol
-        except urllib.error.HTTPError as e:
-            print(f"[{ad}] Gemini TTS hatası (HTTP {e.code}), Edge TTS'e geçiliyor...")
         except Exception as e:
             print(f"[{ad}] Gemini TTS hatası ({e}), Edge TTS'e geçiliyor...")
 
     if ham_dosya is None:
         mp3_yol = os.path.join(OUT_DIR, f"{ad}_edge.mp3")
+        edge_ses = ayarlar.get("edge_ses", "tr-TR-EmelNeural")
         asyncio.run(edge_tts_uret(
             metin,
-            ayarlar.get("edge_ses", "tr-TR-AhmetNeural"),
-            ayarlar.get("edge_pitch", "-2Hz"),
-            ayarlar.get("edge_hiz", "+0%"),
+            edge_ses,
+            ayarlar.get("edge_pitch", "+0Hz"),
+            ayarlar.get("edge_hiz", "+4%"),
             mp3_yol
         ))
-        print(f"[{ad}] Ses motoru: Edge TTS ({ayarlar.get('edge_ses', 'tr-TR-AhmetNeural')})")
+        print(f"[{ad}] Ses motoru: Edge TTS ({edge_ses})")
         ham_dosya = mp3_yol
 
     islenmis_yol = os.path.join(OUT_DIR, f"{ad}.m4a")
     sure_drone = bool(ayarlar.get("arkaplan_sesi", True))
     if sure_drone:
         sure = ses_suresi(ham_dosya) + 0.5
-        # Daha temiz, net ve boğuklaşmayan ses zinciri
         filtre = (
-            "[0:a]highpass=f=70,"
-            "equalizer=f=130:width_type=o:width=1.4:g=2.5,"
-            "equalizer=f=3500:width_type=o:width=1.8:g=2.0,"
-            "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=140,"
-            "loudnorm=I=-16:TP=-1.5:LRA=9[v];"
-            "[1:a]lowpass=f=150,volume=0.045[d];"
+            "[0:a]highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10[v];"
+            "[1:a]lowpass=f=140,volume=0.04[d];"
             "[v][d]amix=inputs=2:duration=first:dropout_transition=0[out]"
         )
         subprocess.run([
@@ -402,16 +444,9 @@ def ses_hazirla(ad, metin, ayarlar):
             islenmis_yol
         ], check=True)
     else:
-        filtre = (
-            "highpass=f=70,"
-            "equalizer=f=130:width_type=o:width=1.4:g=2.5,"
-            "equalizer=f=3500:width_type=o:width=1.8:g=2.0,"
-            "acompressor=threshold=-20dB:ratio=2.5:attack=15:release=140,"
-            "loudnorm=I=-16:TP=-1.5:LRA=9"
-        )
         subprocess.run([
             "ffmpeg", "-y", "-i", ham_dosya,
-            "-af", filtre,
+            "-af", "highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10",
             "-c:a", "aac", "-b:a", "192k",
             islenmis_yol
         ], check=True)
@@ -448,25 +483,24 @@ def metin_satirla(draw, text, font, max_width):
 def sahne_video_uret(ad, sahne, geo_data, ayarlar, kapanis_mi=False):
     islenmis_ses = ses_hazirla(ad, sahne["metin"], ayarlar)
 
-    ek_sure = 0.7 if kapanis_mi else 0.35
+    ek_sure = 0.65 if kapanis_mi else 0.30
     ham_sure = ses_suresi(islenmis_ses) + ek_sure
     toplam_kare = max(1, int(ham_sure * FPS))
     sure = toplam_kare / FPS
 
-    renk_rgb = hex_to_rgb(sahne.get("renk", "#ff3b30"))
-    odak = sahne.get("odak", [39.0, 31.0])
-    z0 = float(sahne.get("zoom_baslangic", 2.8))
-    z1 = float(sahne.get("zoom_bitis", 3.6))
-    z_min, z_max = min(z0, z1), max(z0, z1)
+    renk_rgb = hex_to_rgb(sahne.get("renk", "#38bdf8"))
+    odak = sahne.get("odak", [42.0, 22.0])
+    z0 = float(sahne.get("zoom_baslangic", 2.0))
+    z1 = float(sahne.get("zoom_bitis", 2.8))
+    z_min = min(z0, z1)
 
     kanal_adi = ayarlar.get("kanal_adi", "@senaryo")
-    bolum_etiketi = ayarlar.get("bolum_etiketi", "BÖLÜM 1")
-    etiket = sahne.get("etiket") or ("SON" if kapanis_mi else bolum_etiketi)
+    etiket = sahne.get("etiket", "BÖLÜM 1")
     zaman = sahne.get("zaman", "")
+    tur = sahne.get("tur", "normal")
 
-    # Yüksek çözünürlüklü bölgesel harita tuvali (1620x2880)
     harita_tuval, to_px = bolge_harita_tuvali_olustur(
-        geo_data, odak[0], odak[1], z_min, sahne.get("ulke_kodlari", []), renk_rgb
+        geo_data, odak[0], odak[1], z_min, sahne.get("ulke_kodlari", []), renk_rgb, sahne_turu=tur
     )
     overlay = statik_overlay_hazirla(
         renk_rgb, zaman, etiket, sahne["ust_baslik"], sahne["metin"],
@@ -476,6 +510,7 @@ def sahne_video_uret(ad, sahne, geo_data, ayarlar, kapanis_mi=False):
     fuzeler = sahne.get("fuzeler", [])
     ucaklar = sahne.get("ucaklar", [])
     patlamalar = sahne.get("patlamalar", [])
+    grid_efekt = bool(sahne.get("grid_efekt", False))
 
     mp4_yolu = os.path.join(OUT_DIR, f"{ad}.mp4")
     cmd = [
@@ -497,7 +532,6 @@ def sahne_video_uret(ad, sahne, geo_data, ayarlar, kapanis_mi=False):
         ease = 0.5 - 0.5 * math.cos(math.pi * progress)
         zoom = z0 + (z1 - z0) * ease
 
-        # Tuval z_min için çizildiğinden crop oranı z_min / zoom (her zaman 0.6..1.0 civarı -> çok net!)
         oran = max(0.35, min(1.0, z_min / max(0.1, zoom)))
         crop_w = CANVAS_W * oran
         crop_h = CANVAS_H * oran
@@ -506,15 +540,13 @@ def sahne_video_uret(ad, sahne, geo_data, ayarlar, kapanis_mi=False):
 
         cropped = harita_tuval.crop((int(left), int(top), int(left + crop_w), int(top + crop_h)))
         frame = cropped.resize((WIDTH, HEIGHT), Image.BILINEAR)
-
         draw = ImageDraw.Draw(frame, "RGBA")
 
-        cx, cy = WIDTH // 2, HEIGHT // 2
-        for i in range(2):
-            phase = (progress * 1.4 + i * 0.5) % 1.0
-            radius = int(28 + phase * 190)
-            alpha = int((1.0 - phase) * 140)
-            draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=(*renk_rgb, alpha), width=3)
+        # Giriş / kriz sahnelerinde füze yerine tarama çizgisi efekti (çeşitlilik için)
+        if grid_efekt:
+            scan_y = int(progress * HEIGHT)
+            draw.line([(0, scan_y), (WIDTH, scan_y)], fill=(*renk_rgb, 110), width=4)
+            draw.rectangle([0, max(0, scan_y - 28), WIDTH, scan_y], fill=(*renk_rgb, 28))
 
         for fz in fuzeler:
             b0 = float(fz.get("baslangic", 0.0))
@@ -571,7 +603,6 @@ def main():
         data = json.load(f)
 
     geo_data = harita_verisi_yukle()
-
     parcalar = []
     for idx, sahne in enumerate(data["sahneler"], start=1):
         parcalar.append(sahne_video_uret(f"sahne_{idx}", sahne, geo_data, data, kapanis_mi=False))
