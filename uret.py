@@ -3,6 +3,7 @@ import base64
 import json
 import math
 import os
+import re
 import subprocess
 import urllib.error
 import urllib.request
@@ -52,17 +53,17 @@ def harita_verisi_yukle():
                     data = resp.read()
                 with open(GEOJSON_PATH, "wb") as f:
                     f.write(data)
-                print(f"Harita indirildi: {url} ({len(data)//1024} KB)")
+                print(f"Harita indirildi: {url} ({len(data)//1024} KB)", flush=True)
                 break
             except Exception as e:
-                print(f"Harita indirilemedi ({url}): {e}")
+                print(f"Harita indirilemedi ({url}): {e}", flush=True)
     if not os.path.exists(GEOJSON_PATH):
         return None
     try:
         with open(GEOJSON_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print(f"GeoJSON okunamadı: {e}")
+        print(f"GeoJSON okunamadı: {e}", flush=True)
         return None
 
 
@@ -85,7 +86,6 @@ def merc_y(lat):
 
 
 def radyal_okyanus_olustur(merkez_rgb, kenar_rgb):
-    """Düz renk yerine derinlik hissi veren radyal deniz/okyanus gradyanı."""
     yy, xx = np.mgrid[0:CANVAS_H, 0:CANVAS_W]
     nx = (xx - CANVAS_W * 0.5) / (CANVAS_W * 0.55)
     ny = (yy - CANVAS_H * 0.48) / (CANVAS_H * 0.55)
@@ -99,7 +99,6 @@ def radyal_okyanus_olustur(merkez_rgb, kenar_rgb):
 
 
 def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlari, vurgu_rgb, sahne_turu="normal"):
-    # Sahneye göre derinlikli deniz + kara paletleri
     if sahne_turu == "sebep":
         merkez, kenar = (18, 22, 42), (6, 8, 16)
         kara = (26, 30, 52, 255)
@@ -132,7 +131,6 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
         y = -(merc_y(lat) - center_my) * scale + CANVAS_H / 2.0
         return x, y
 
-    # İnce taktik enlem/boylam ızgarası + derece etiketleri
     font_grid = load_font(18, False)
     step = 5 if z_min >= 2.2 else 10
     start_lon = int((odak_lon - 90) // step) * step
@@ -165,7 +163,6 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
         ys = [pt[1] for pt in ring]
         return not (max(xs) < lon_lo or min(xs) > lon_hi or max(ys) < lat_lo or min(ys) > lat_hi)
 
-    # Normal ülkeleri çiz + vurgulanacakları ayır
     vurgular = []
     for feat in geo_data.get("features", []):
         geom = feat.get("geometry") or {}
@@ -181,7 +178,6 @@ def bolge_harita_tuvali_olustur(geo_data, odak_lat, odak_lon, z_min, ulke_kodlar
                 draw.polygon(pts, fill=kara, outline=sinir)
                 draw.line(pts + [pts[0]], fill=sinir, width=2)
 
-    # Vurgulu ülkeler için yumuşak dış parlama katmanı (kalite artışı)
     glow_layer = Image.new("RGBA", (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(glow_layer, "RGBA")
     vurgu_ic = (*vurgu_rgb, 118)
@@ -286,23 +282,66 @@ def ciz_sehir_noktasi(draw, x, y, ad, renk_rgb, font_pin, progress, pulse=True):
     draw.text((lx + 1, ly), ad, font=font_pin, fill=(255, 255, 255, 245))
 
 
-def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_metni, vurgu_kelime, kanal_adi, kapanis_mi=False, alt_yazi=None):
+def metin_satirla(draw, text, font, max_width):
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        test = (cur + " " + w).strip()
+        if draw.textlength(test, font=font) <= max_width:
+            cur = test
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def cumlelere_bol(metin, max_karakter=78):
+    """Metni cümle cümle böler; tek cümle çok uzunsa virgülden de böler."""
+    metin = " ".join((metin or "").split())
+    if not metin:
+        return []
+    ham = re.split(r"(?<=[.!?…])\s+", metin)
+    sonuc = []
+    for c in ham:
+        c = c.strip()
+        if not c:
+            continue
+        if len(c) <= max_karakter:
+            sonuc.append(c)
+        else:
+            parcalar = re.split(r"(?<=[,;:])\s+", c)
+            tampon = ""
+            for p in parcalar:
+                if tampon and len(tampon) + 1 + len(p) > max_karakter:
+                    sonuc.append(tampon.strip())
+                    tampon = p
+                else:
+                    tampon = (tampon + " " + p).strip()
+            if tampon:
+                sonuc.append(tampon.strip())
+    return sonuc or [metin]
+
+
+def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, kanal_adi, kapanis_mi=False, alt_yazi=None):
+    """Altyazı hariç sabit üst/alt katman."""
     ov = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(ov, "RGBA")
 
     font_tag = load_font(34, True)
     font_time = load_font(31, True)
     font_head = load_font(50, True)
-    font_sub = load_font(45, True)
     font_alt = load_font(44, True)
     font_wm = load_font(32, True)
 
-    for y in range(0, 360, 4):
-        alpha = int(220 * (1.0 - y / 360.0))
+    for y in range(0, 340, 4):
+        alpha = int(215 * (1.0 - y / 340.0))
         draw.rectangle([0, y, WIDTH, y + 4], fill=(5, 8, 15, alpha))
-    for y in range(HEIGHT - 580, HEIGHT, 4):
-        t = (y - (HEIGHT - 580)) / 580.0
-        alpha = int(232 * t)
+    for y in range(HEIGHT - 440, HEIGHT, 4):
+        t = (y - (HEIGHT - 440)) / 440.0
+        alpha = int(225 * t)
         draw.rectangle([0, y, WIDTH, y + 4], fill=(5, 8, 15, alpha))
 
     m, blen = 52, 62
@@ -340,25 +379,41 @@ def statik_overlay_hazirla(renk_rgb, zaman_damgasi, etiket, ust_baslik, altyazi_
         )
         draw.text(((WIDTH - aw) / 2, HEIGHT // 2 - 24), alt_yazi, font=font_alt, fill=(255, 214, 10))
 
-    lines = metin_satirla(draw, altyazi_metni, font_sub, WIDTH - 170)
-    box_h = len(lines) * 66 + 52
-    box_top = HEIGHT - 320 - box_h
-    draw.rounded_rectangle([65, box_top, WIDTH - 65, box_top + box_h], radius=24, fill=(6, 10, 18, 195), outline=(255, 255, 255, 40), width=2)
+    wm_w = draw.textlength(kanal_adi, font=font_wm)
+    draw.text(((WIDTH - wm_w) / 2, HEIGHT - 150), kanal_adi, font=font_wm, fill=(215, 222, 232, 205))
+    return ov
+
+
+def cumle_overlay_hazirla(cumle_metni, vurgu_kelime):
+    """Tek cümlelik ince, ekranı kapatmayan altyazı katmanı."""
+    ov = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ov, "RGBA")
+    font_sub = load_font(40, True)
+
+    lines = metin_satirla(draw, cumle_metni, font_sub, WIDTH - 190)
+    satir_yuk = 56
+    box_h = len(lines) * satir_yuk + 34
+    box_top = HEIGHT - 235 - box_h
+
+    draw.rounded_rectangle(
+        [75, box_top, WIDTH - 75, box_top + box_h],
+        radius=18,
+        fill=(6, 10, 18, 188),
+        outline=(255, 255, 255, 42),
+        width=2
+    )
 
     vurgu = (vurgu_kelime or "").lower()
-    y = box_top + 26
+    y = box_top + 17
     for line in lines:
         line_w = draw.textlength(line, font=font_sub)
         x = (WIDTH - line_w) / 2
         for w in line.split():
-            temiz = w.strip(".,!?:;").lower()
+            temiz = w.strip(".,!?:;…").lower()
             renk = (255, 214, 10) if (vurgu and vurgu in temiz) else (255, 255, 255)
             draw.text((x, y), w + " ", font=font_sub, fill=renk)
             x += draw.textlength(w + " ", font=font_sub)
-        y += 66
-
-    wm_w = draw.textlength(kanal_adi, font=font_wm)
-    draw.text(((WIDTH - wm_w) / 2, HEIGHT - 150), kanal_adi, font=font_wm, fill=(215, 222, 232, 205))
+        y += satir_yuk
     return ov
 
 
@@ -384,7 +439,7 @@ def elevenlabs_tts_uret(metin, cikti_mp3, api_key, voice_id, model_id="eleven_mu
         },
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=90) as resp:
         data = resp.read()
     with open(cikti_mp3, "wb") as f:
         f.write(data)
@@ -410,7 +465,7 @@ def gemini_tts_uret(metin, cikti_wav, api_key, model="gemini-3.8-flash-tts", voi
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=90) as resp:
         res = json.loads(resp.read().decode("utf-8"))
 
     audio_b64 = res["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
@@ -427,87 +482,6 @@ async def edge_tts_uret(metin, ses, pitch, rate, ham_yol):
     await communicate.save(ham_yol)
 
 
-def ses_hazirla(ad, metin, ayarlar):
-    motor = ayarlar.get("ses_motoru", "otomatik").lower()
-    el_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-    gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    ham_dosya = None
-
-    if motor in ("otomatik", "elevenlabs") and el_key:
-        try:
-            mp3_yol = os.path.join(OUT_DIR, f"{ad}_el.mp3")
-            elevenlabs_tts_uret(
-                metin=metin,
-                cikti_mp3=mp3_yol,
-                api_key=el_key,
-                voice_id=ayarlar.get("elevenlabs_voice_id", "JBFqnCBsd6RMkjVDRZzb"),
-                model_id=ayarlar.get("elevenlabs_model", "eleven_multilingual_v2")
-            )
-            print(f"[{ad}] Ses motoru: ElevenLabs", flush=True)
-            ham_dosya = mp3_yol
-        except urllib.error.HTTPError as e:
-            print(f"[{ad}] ElevenLabs HTTP {e.code}: {e.read().decode('utf-8', 'ignore')}", flush=True)
-        except Exception as e:
-            print(f"[{ad}] ElevenLabs hatası ({e}), yedek motora geçiliyor...", flush=True)
-
-    if ham_dosya is None and motor in ("otomatik", "gemini") and gm_key:
-        try:
-            wav_yol = os.path.join(OUT_DIR, f"{ad}_gemini.wav")
-            gemini_tts_uret(
-                metin=metin,
-                cikti_wav=wav_yol,
-                api_key=gm_key,
-                model=ayarlar.get("gemini_model", "gemini-3.8-flash-tts"),
-                voice_name=ayarlar.get("gemini_ses", "Charon"),
-                stil=ayarlar.get("gemini_stil", "")
-            )
-            print(f"[{ad}] Ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')})", flush=True)
-            ham_dosya = wav_yol
-        except Exception as e:
-            print(f"[{ad}] Gemini TTS hatası ({e}), Edge TTS'e geçiliyor...", flush=True)
-
-    if ham_dosya is None:
-        mp3_yol = os.path.join(OUT_DIR, f"{ad}_edge.mp3")
-        edge_ses = ayarlar.get("edge_ses", "tr-TR-EmelNeural")
-        asyncio.run(edge_tts_uret(
-            metin,
-            edge_ses,
-            ayarlar.get("edge_pitch", "+0Hz"),
-            ayarlar.get("edge_hiz", "+5%"),
-            mp3_yol
-        ))
-        print(f"[{ad}] Ses motoru: Edge TTS ({edge_ses})", flush=True)
-        ham_dosya = mp3_yol
-
-    islenmis_yol = os.path.join(OUT_DIR, f"{ad}.m4a")
-    sure_drone = bool(ayarlar.get("arkaplan_sesi", True))
-    if sure_drone:
-        sure = ses_suresi(ham_dosya) + 0.5
-        filtre = (
-            "[0:a]highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10[v];"
-            "[1:a]lowpass=f=135,volume=0.045[d];"
-            "[v][d]amix=inputs=2:duration=first:dropout_transition=0[out]"
-        )
-        subprocess.run([
-            "ffmpeg", "-y",
-            "-i", ham_dosya,
-            "-f", "lavfi", "-t", f"{sure:.3f}", "-i", "sine=frequency=56:sample_rate=44100",
-            "-filter_complex", filtre,
-            "-map", "[out]",
-            "-c:a", "aac", "-b:a", "192k",
-            islenmis_yol
-        ], check=True)
-    else:
-        subprocess.run([
-            "ffmpeg", "-y", "-i", ham_dosya,
-            "-af", "highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10",
-            "-c:a", "aac", "-b:a", "192k",
-            islenmis_yol
-        ], check=True)
-
-    return islenmis_yol
-
-
 def ses_suresi(dosya_yolu):
     out = subprocess.check_output([
         "ffprobe", "-v", "error",
@@ -518,26 +492,144 @@ def ses_suresi(dosya_yolu):
     return float(out)
 
 
-def metin_satirla(draw, text, font, max_width):
-    words = text.split()
-    lines, cur = [], ""
-    for w in words:
-        test = (cur + " " + w).strip()
-        if draw.textlength(test, font=font) <= max_width:
-            cur = test
-        else:
-            if cur:
-                lines.append(cur)
-            cur = w
-    if cur:
-        lines.append(cur)
-    return lines
+def sessizlikleri_bul(ses_yolu, noise_db="-32dB", min_dur=0.22):
+    """Tek ses dosyasındaki duraklama orta noktalarını (saniye) döndürür."""
+    proc = subprocess.run([
+        "ffmpeg", "-i", ses_yolu,
+        "-af", f"silencedetect=noise={noise_db}:d={min_dur}",
+        "-f", "null", "-"
+    ], capture_output=True, text=True)
+    log = proc.stderr or ""
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", log)]
+    ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", log)]
+    noktalar = []
+    for i, s in enumerate(starts):
+        e = ends[i] if i < len(ends) else s
+        noktalar.append((s + e) / 2.0)
+    return noktalar
 
 
-def sahne_video_uret(ad, sahne, geo_data, ayarlar, sahne_idx=1, toplam_sahne=6, kapanis_mi=False):
-    islenmis_ses = ses_hazirla(ad, sahne["metin"], ayarlar)
+def tek_seferde_ses_uret_ve_bol(sahne_listesi, ayarlar):
+    """Tüm senaryoyu TEK API isteğiyle seslendirir ve sahnelere böler."""
+    # Her sahne arasına doğal duraklama işareti
+    birlesik_metin = " ... \n\n".join(s["metin"].strip() for _, s, _ in sahne_listesi)
+    motor = ayarlar.get("ses_motoru", "otomatik").lower()
+    el_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    ham_dosya = None
 
-    ek_sure = 0.70 if kapanis_mi else 0.30
+    if motor in ("otomatik", "elevenlabs") and el_key:
+        try:
+            mp3_yol = os.path.join(OUT_DIR, "tum_el.mp3")
+            elevenlabs_tts_uret(
+                metin=birlesik_metin,
+                cikti_mp3=mp3_yol,
+                api_key=el_key,
+                voice_id=ayarlar.get("elevenlabs_voice_id", "JBFqnCBsd6RMkjVDRZzb"),
+                model_id=ayarlar.get("elevenlabs_model", "eleven_multilingual_v2")
+            )
+            print("[TUM_SES] Ses motoru: ElevenLabs (1 istek)", flush=True)
+            ham_dosya = mp3_yol
+        except urllib.error.HTTPError as e:
+            print(f"[TUM_SES] ElevenLabs HTTP {e.code}: {e.read().decode('utf-8', 'ignore')}", flush=True)
+        except Exception as e:
+            print(f"[TUM_SES] ElevenLabs hatası ({e}), yedek motora geçiliyor...", flush=True)
+
+    if ham_dosya is None and motor in ("otomatik", "gemini") and gm_key:
+        try:
+            wav_yol = os.path.join(OUT_DIR, "tum_gemini.wav")
+            gemini_tts_uret(
+                metin=birlesik_metin,
+                cikti_wav=wav_yol,
+                api_key=gm_key,
+                model=ayarlar.get("gemini_model", "gemini-3.8-flash-tts"),
+                voice_name=ayarlar.get("gemini_ses", "Charon"),
+                stil=ayarlar.get("gemini_stil", "")
+            )
+            print(f"[TUM_SES] Ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')}) (1 istek)", flush=True)
+            ham_dosya = wav_yol
+        except urllib.error.HTTPError as e:
+            print(f"[TUM_SES] Gemini HTTP {e.code}: {e.read().decode('utf-8', 'ignore')}", flush=True)
+        except Exception as e:
+            print(f"[TUM_SES] Gemini TTS hatası ({e}), Edge TTS'e geçiliyor...", flush=True)
+
+    if ham_dosya is None:
+        mp3_yol = os.path.join(OUT_DIR, "tum_edge.mp3")
+        edge_ses = ayarlar.get("edge_ses", "tr-TR-EmelNeural")
+        asyncio.run(edge_tts_uret(
+            birlesik_metin,
+            edge_ses,
+            ayarlar.get("edge_pitch", "+0Hz"),
+            ayarlar.get("edge_hiz", "+5%"),
+            mp3_yol
+        ))
+        print(f"[TUM_SES] Ses motoru: Edge TTS ({edge_ses}) (1 istek)", flush=True)
+        ham_dosya = mp3_yol
+
+    # Tek dosya üzerinde ses dengeleme + hafif arka plan drone
+    islenmis_tum = os.path.join(OUT_DIR, "tum_ses.m4a")
+    sure_drone = bool(ayarlar.get("arkaplan_sesi", True))
+    toplam_sure = ses_suresi(ham_dosya)
+    if sure_drone:
+        filtre = (
+            "[0:a]highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10[v];"
+            "[1:a]lowpass=f=135,volume=0.045[d];"
+            "[v][d]amix=inputs=2:duration=first:dropout_transition=0[out]"
+        )
+        subprocess.run([
+            "ffmpeg", "-y",
+            "-i", ham_dosya,
+            "-f", "lavfi", "-t", f"{toplam_sure + 0.5:.3f}", "-i", "sine=frequency=56:sample_rate=44100",
+            "-filter_complex", filtre,
+            "-map", "[out]",
+            "-c:a", "aac", "-b:a", "192k",
+            islenmis_tum
+        ], check=True)
+    else:
+        subprocess.run([
+            "ffmpeg", "-y", "-i", ham_dosya,
+            "-af", "highpass=f=75,loudnorm=I=-16:TP=-1.5:LRA=10",
+            "-c:a", "aac", "-b:a", "192k",
+            islenmis_tum
+        ], check=True)
+
+    # Karakter oranına göre tahmini sınırları bul, en yakın sessizliğe yapıştır
+    agirliklar = [max(1, len(re.sub(r"\s+", "", s["metin"]))) for _, s, _ in sahne_listesi]
+    toplam_agirlik = sum(agirliklar)
+    sessizlikler = sessizlikleri_bul(ham_dosya, noise_db="-30dB", min_dur=0.20)
+
+    sinirlar = [0.0]
+    birikimli = 0
+    for i in range(len(sahne_listesi) - 1):
+        birikimli += agirliklar[i]
+        hedef = toplam_sure * (birikimli / toplam_agirlik)
+        # Hedefe ±1.6 sn içindeki en yakın duraklamayı seç
+        onceki = sinirlar[-1] + 0.8
+        adaylar = [t for t in sessizlikler if onceki < t < toplam_sure - 0.8 and abs(t - hedef) <= 1.6]
+        kesim = min(adaylar, key=lambda t: abs(t - hedef)) if adaylar else max(onceki, hedef)
+        sinirlar.append(kesim)
+    sinirlar.append(toplam_sure)
+
+    # Sahne bazlı ses dosyalarını kes
+    parca_sesler = {}
+    for i, (ad, _, _) in enumerate(sahne_listesi):
+        t0, t1 = sinirlar[i], sinirlar[i + 1]
+        parca_yol = os.path.join(OUT_DIR, f"{ad}.m4a")
+        subprocess.run([
+            "ffmpeg", "-y",
+            "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}",
+            "-i", islenmis_tum,
+            "-c:a", "aac", "-b:a", "192k",
+            parca_yol
+        ], check=True)
+        parca_sesler[ad] = parca_yol
+        print(f"[{ad}] Kesildi: {t0:.2f}s -> {t1:.2f}s ({t1 - t0:.2f}s)", flush=True)
+
+    return parca_sesler
+
+
+def sahne_video_uret(ad, sahne, islenmis_ses, geo_data, ayarlar, sahne_idx=1, toplam_sahne=6, kapanis_mi=False):
+    ek_sure = 0.55 if kapanis_mi else 0.15
     ham_sure = ses_suresi(islenmis_ses) + ek_sure
     toplam_kare = max(1, int(ham_sure * FPS))
     sure = toplam_kare / FPS
@@ -557,11 +649,22 @@ def sahne_video_uret(ad, sahne, geo_data, ayarlar, sahne_idx=1, toplam_sahne=6, 
         geo_data, odak[0], odak[1], z_min, sahne.get("ulke_kodlari", []), renk_rgb, sahne_turu=tur
     )
     overlay = statik_overlay_hazirla(
-        renk_rgb, zaman, etiket, sahne["ust_baslik"], sahne["metin"],
-        sahne.get("vurgu_kelime", ""), kanal_adi, kapanis_mi, sahne.get("alt_yazi")
+        renk_rgb, zaman, etiket, sahne["ust_baslik"],
+        kanal_adi, kapanis_mi, sahne.get("alt_yazi")
     )
-    font_pin = load_font(22, True)
 
+    # Cümle cümle altyazı katmanlarını ve ağırlıklı zaman dilimlerini önceden hazırla
+    cumleler = cumlelere_bol(sahne["metin"], max_karakter=78)
+    cumle_ovlar = [cumle_overlay_hazirla(c, sahne.get("vurgu_kelime", "")) for c in cumleler]
+    c_agirlik = [max(1, len(c)) for c in cumleler]
+    c_toplam = sum(c_agirlik)
+    c_sinirlar = []
+    acc = 0.0
+    for w in c_agirlik:
+        acc += w / c_toplam
+        c_sinirlar.append(acc)
+
+    font_pin = load_font(22, True)
     fuzeler = sahne.get("fuzeler", [])
     ucaklar = sahne.get("ucaklar", [])
     patlamalar = sahne.get("patlamalar", [])
@@ -651,10 +754,18 @@ def sahne_video_uret(ad, sahne, geo_data, ayarlar, sahne_idx=1, toplam_sahne=6, 
                 font_pin, progress, pulse=bool(nk.get("pulse", True))
             )
 
-        # Üst/alt sabit arayüz
+        # Sabit üst/alt arayüz
         frame.paste(overlay, (0, 0), overlay)
 
-        # Alt ilerleme çubuğu (izlenme süresini artırır)
+        # Aktif cümlenin ince altyazısını bas
+        aktif_idx = len(cumle_ovlar) - 1
+        for ci, sinir in enumerate(c_sinirlar):
+            if progress <= sinir:
+                aktif_idx = ci
+                break
+        frame.paste(cumle_ovlar[aktif_idx], (0, 0), cumle_ovlar[aktif_idx])
+
+        # Alt ilerleme çubuğu
         genel_ilerleme = ((sahne_idx - 1) + progress) / max(1, toplam_sahne)
         bar_y = HEIGHT - 84
         draw_bar = ImageDraw.Draw(frame, "RGBA")
@@ -687,13 +798,26 @@ def main():
         data = json.load(f)
 
     geo_data = harita_verisi_yukle()
-    parcalar = []
-    toplam = len(data["sahneler"]) + (1 if "kapanis" in data else 0)
-    for idx, sahne in enumerate(data["sahneler"], start=1):
-        parcalar.append(sahne_video_uret(f"sahne_{idx}", sahne, geo_data, data, sahne_idx=idx, toplam_sahne=toplam, kapanis_mi=False))
 
+    # Tüm sahneleri tek listede topla
+    sahne_listesi = []
+    for idx, sahne in enumerate(data["sahneler"], start=1):
+        sahne_listesi.append((f"sahne_{idx}", sahne, False))
     if "kapanis" in data:
-        parcalar.append(sahne_video_uret("kapanis", data["kapanis"], geo_data, data, sahne_idx=toplam, toplam_sahne=toplam, kapanis_mi=True))
+        sahne_listesi.append(("kapanis", data["kapanis"], True))
+
+    # 1 API isteğiyle tüm videonun sesini üret ve sahnelere böl
+    parca_sesler = tek_seferde_ses_uret_ve_bol(sahne_listesi, data)
+
+    parcalar = []
+    toplam = len(sahne_listesi)
+    for idx, (ad, sahne, kapanis_mi) in enumerate(sahne_listesi, start=1):
+        parcalar.append(
+            sahne_video_uret(
+                ad, sahne, parca_sesler[ad], geo_data, data,
+                sahne_idx=idx, toplam_sahne=toplam, kapanis_mi=kapanis_mi
+            )
+        )
 
     liste_yolu = os.path.join(OUT_DIR, "liste.txt")
     with open(liste_yolu, "w", encoding="utf-8") as f:
@@ -705,7 +829,7 @@ def main():
         "ffmpeg", "-y", "-f", "concat", "-safe", "0",
         "-i", liste_yolu, "-c", "copy", final_cikti
     ], check=True)
-    print(f"Hazır: {final_cikti}")
+    print(f"Hazır: {final_cikti}", flush=True)
 
 
 if __name__ == "__main__":
