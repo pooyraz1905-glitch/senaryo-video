@@ -1,6 +1,5 @@
 import asyncio
 import json
-import math
 import os
 import subprocess
 import edge_tts
@@ -114,8 +113,9 @@ def metin_satirla(draw, text, font, max_width):
 def sahne_video_uret(index, sahne, kanal_adi, bolum_etiketi, ses_adi, harita_img):
     ses_yolu = os.path.join(OUT_DIR, f"sahne_{index}.mp3")
     asyncio.run(ses_uret(sahne["metin"], ses_adi, ses_yolu))
-    sure = ses_suresi(ses_yolu) + 0.35
-    toplam_kare = max(1, int(sure * FPS))
+    ham_sure = ses_suresi(ses_yolu) + 0.35
+    toplam_kare = max(1, int(ham_sure * FPS))
+    sure = toplam_kare / FPS
 
     renk_rgb = hex_to_rgb(sahne.get("renk", "#ff3b30"))
     merkez = sahne.get("merkez", [0.5, 0.45])
@@ -134,7 +134,9 @@ def sahne_video_uret(index, sahne, kanal_adi, bolum_etiketi, ses_adi, harita_img
         "-i", "-",
         "-i", ses_yolu,
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
-        "-c:a", "aac", "-shortest",
+        "-af", "apad",
+        "-c:a", "aac",
+        "-t", f"{sure:.3f}",
         mp4_yolu
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -180,14 +182,17 @@ def sahne_video_uret(index, sahne, kanal_adi, bolum_etiketi, ses_adi, harita_img
 
     proc.stdin.close()
     proc.wait()
+    if proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg sahne {index} hata verdi (kod: {proc.returncode})")
     return mp4_yolu
 
 
 def final_video_uret(final_data, kanal_adi, ses_adi):
     ses_yolu = os.path.join(OUT_DIR, "final.mp3")
     asyncio.run(ses_uret(final_data["metin"], ses_adi, ses_yolu))
-    sure = ses_suresi(ses_yolu) + 0.8
-    toplam_kare = max(1, int(sure * FPS))
+    ham_sure = ses_suresi(ses_yolu) + 0.8
+    toplam_kare = max(1, int(ham_sure * FPS))
+    sure = toplam_kare / FPS
 
     font_title = load_font(68, True)
     font_opt = load_font(46, True)
@@ -202,7 +207,9 @@ def final_video_uret(final_data, kanal_adi, ses_adi):
         "-i", "-",
         "-i", ses_yolu,
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
-        "-c:a", "aac", "-shortest",
+        "-af", "apad",
+        "-c:a", "aac",
+        "-t", f"{sure:.3f}",
         mp4_yolu
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -249,6 +256,8 @@ def final_video_uret(final_data, kanal_adi, ses_adi):
 
     proc.stdin.close()
     proc.wait()
+    if proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg final hata verdi (kod: {proc.returncode})")
     return mp4_yolu
 
 
