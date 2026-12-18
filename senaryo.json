@@ -1,0 +1,45 @@
+{
+  "kanal_adi": "@senaryo_adi",
+  "bolum_etiketi": "BÖLÜM 1",
+  "ana_baslik": "ZOMBİ İSTİLASI BAŞLADI",
+  "ses": "tr-TR-AhmetNeural",
+  "sahneler": [
+    {
+      "ust_baslik": "1. DALGA: İLK VAKA",
+      "metin": "Gece saat üçte tüm telefonlara aynı acil durum uyarısı geldi. Salgın liman bölgesinden hızla yayılıyor.",
+      "renk": "#ff3b30",
+      "merkez": [
+        0.52,
+        0.44
+      ],
+      "vurgu_kelime": "liman"
+    },
+    {
+      "ust_baslik": "2. DALGA: KARANTİNA",
+      "metin": "Yetkililer ana köprüleri ve otoyolları kapattı. Şehir merkezinde elektrikler tamamen kesildi.",
+      "renk": "#ff9500",
+      "merkez": [
+        0.46,
+        0.48
+      ],
+      "vurgu_kelime": "köprüleri"
+    },
+    {
+      "ust_baslik": "3. DALGA: İLK 24 SAAT",
+      "metin": "Şimdi tek bir karar vermen gerekiyor. Ya erzak için şehre döneceksin ya da kuzeydeki dağlara çıkacaksın.",
+      "renk": "#0a84ff",
+      "merkez": [
+        0.58,
+        0.4
+      ],
+      "vurgu_kelime": "karar"
+    }
+  ],
+  "final": {
+    "baslik": "SEN NE YAPARDIN?",
+    "secenek_a": "A) ŞEHRE DÖNÜP ERZAK TOPLA",
+    "secenek_b": "B) DAĞLARA DOĞRU KAÇ",
+    "cagri": "Yoruma A veya B yaz! Part 2'de en çok oylananı anlatacağım.",
+    "metin": "Peki sen ne yapardın? A seçeneği, şehre dönüp erzak toplamak. B seçeneği, dağlara doğru kaçmak. Yoruma yaz, ikinci bölümde en çok oylananı anlatacağım."
+  }
+}
