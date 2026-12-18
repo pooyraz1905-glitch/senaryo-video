@@ -1,0 +1,68 @@
+name: Gorsel Video Uret (PHP Kuyruk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Kuyruk ID"
+        required: true
+      senaryo_url:
+        description: "PHP sunucudaki senaryo.json URL"
+        required: true
+      callback_url:
+        description: "Bittiğinde MP4 yüklenecek PHP callback URL"
+        required: true
+
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: FFmpeg ve font kur
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Kütüphaneleri kur
+        run: pip install -r requirements.txt
+
+      - name: Videoyu üret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SENARYO_URL: ${{ inputs.senaryo_url }}
+        run: python -u render_gorsel.py
+
+      - name: MP4'ü GitHub Artifact olarak kaydet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.job_id }}
+          path: cikti/sonuc_reels.mp4
+
+      - name: MP4'ü PHP sunucusuna geri yükle
+        if: success()
+        env:
+          CALLBACK_KEY: ${{ secrets.CALLBACK_KEY }}
+        run: |
+          curl -f -X POST "${{ inputs.callback_url }}" \
+            -F "key=${CALLBACK_KEY}" \
+            -F "job_id=${{ inputs.job_id }}" \
+            -F "durum=hazir" \
+            -F "not=GitHub Actions tarafından üretildi." \
+            -F "video=@cikti/sonuc_reels.mp4"
+
+      - name: Hata durumunda sunucuya bildir
+        if: failure()
+        env:
+          CALLBACK_KEY: ${{ secrets.CALLBACK_KEY }}
+        run: |
+          curl -s -X POST "${{ inputs.callback_url }}" \
+            -F "key=${CALLBACK_KEY}" \
+            -F "job_id=${{ inputs.job_id }}" \
+            -F "durum=hata" \
+            -F "not=GitHub Actions üretim hatası verdi."
