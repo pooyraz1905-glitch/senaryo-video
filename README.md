@@ -1,14 +1,12 @@
-# Otomatik Senaryo Reels Üretici v3 (Taktik Harita + Efektler)
+# Otomatik Senaryo Reels Üretici v4 (Net Bölgesel Harita + Çift Ses Motoru)
 
 ## Yenilikler
-- Hızlı tek-seferlik koyu dünya haritası (parlayan ülke sınırları, hafif `world.geo.json`).
-- Hareketli **füze yayları** (`fuzeler`), **uçak/İHA sürüleri** (`ucaklar`) ve **patlama halkaları** (`patlamalar`).
-- Sağ üst **zaman damgası** (`02:00`, `SABAH`) ve üst orta renkli **etiket** (`BEKLEMEDİ`, `GÖKYÜZÜ KARARIR`, `ÇOK GEÇ`).
-- Tonu kalınlaştırılmış **Edge TTS** + FFmpeg bas EQ/kompresör + isteğe bağlı çok kısık gerilim uğultusu (`arkaplan_sesi: true`).
-- A/B oylama ekranı yok; doğrudan kapanış sahnesiyle biter.
+- **Cam gibi net bölgesel harita:** Tüm dünyadan küçük kare kırpıp büyütmek yerine, her sahnenin odak bölgesi doğrudan **1620x2880** çözünürlükte ve yüksek detaylı GeoJSON (`datasets/geo-countries`) ile tek sefer çizilir.
+- **Akıcı seslendirme (Çift motor):**
+  - GitHub Secrets içine `GEMINI_API_KEY` eklersen otomatik olarak **Gemini 3.8 Flash TTS** (`Charon`, ücretsiz katman) kullanır.
+  - Anahtar eklemezsen veya kota dolarsa otomatik olarak daha temiz/akıcı ayarlanmış **Edge TTS** (`pitch=-2Hz`, `rate=+0%`) ile devam eder.
 
-## Kullanım
-1. ZIP içindeki dosyaları GitHub reponun ana dizinine yükle (`.github/workflows/video_uret.yml` dahil).
-2. `senaryo.json` üzerinden ülke kodları, füze/uçak/patlama koordinatları ve metinleri düzenle.
-3. GitHub **Actions -> Senaryo Video Uret -> Run workflow** ile çalıştır.
-4. **Artifacts** kısmından `sonuc-reels-mp4` dosyasını indir.
+## GitHub Secret Ekleme (İsteğe bağlı ama önerilir)
+1. Google AI Studio'dan ücretsiz `GEMINI_API_KEY` al.
+2. GitHub repo -> **Settings -> Secrets and variables -> Actions -> New repository secret**.
+3. Name: `GEMINI_API_KEY`, Value: anahtarın.

@@ -1,9 +1,13 @@
 {
   "kanal_adi": "@senaryo_adi",
   "bolum_etiketi": "BÖLÜM 1",
-  "ses": "tr-TR-AhmetNeural",
-  "ses_pitch": "-8Hz",
-  "ses_hiz": "-4%",
+  "ses_motoru": "otomatik",
+  "gemini_ses": "Charon",
+  "gemini_model": "gemini-3.8-flash-tts",
+  "gemini_stil": "Doğal, akıcı, net diksiyonlu ve hafif gerilimli bir belgesel anlatıcısı tonuyla Türkçe oku.",
+  "edge_ses": "tr-TR-AhmetNeural",
+  "edge_pitch": "-2Hz",
+  "edge_hiz": "+0%",
   "arkaplan_sesi": true,
   "sahneler": [
     {
