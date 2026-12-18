@@ -1,8 +1,12 @@
-# Otomatik Senaryo Reels Üretici (Ücretsiz)
+# Otomatik Senaryo Reels Üretici v2 (Ücretsiz & Anahtarsız)
 
-## Kurulum
-1. Bu klasördeki tüm dosyaları GitHub'da yeni bir repoya yükle (`.github/workflows/video_uret.yml` dosyası dahil).
-2. İstersen kendi koyu tema harita görselini `harita.png` adıyla ana dizine koy (yoksa otomatik radar ızgaralı arka plan kullanılır).
-3. `senaryo.json` içindeki `kanal_adi`, `bolum_etiketi`, `sahneler` ve `final` metinlerini düzenle.
-4. GitHub'da **Actions** -> **Senaryo Video Uret** -> **Run workflow** butonuna tıkla.
-5. İşlem bitince **Artifacts** bölümünden `sonuc-reels-mp4` dosyasını indir ve Instagram Reels olarak paylaş.
+## Yenilikler
+- Gerçek koyu tema dünya haritası (ülke sınırları otomatik indirilir, ilgili ülkeler vurgulanıp zoom yapılır).
+- Daha tok/derin belgesel sesi (Edge TTS `pitch=-8Hz`, `rate=-4%` + FFmpeg bas EQ/kompresör/loudnorm).
+- A/B oylama ekranı kaldırıldı; doğrudan gerilimli kapanış sahnesiyle ("Devamı 2. Bölümde...") biter.
+
+## Kullanım
+1. Dosyaları GitHub reponun ana dizinine yükle (`.github/workflows/video_uret.yml` dahil).
+2. `senaryo.json` içinden ülke kodlarını (`TUR`, `DEU`, `AUT`, `BGR` vb.), odak koordinatını (`[enlem, boylam]`), zoom ve metinleri düzenle.
+3. GitHub **Actions -> Senaryo Video Uret -> Run workflow** ile çalıştır.
+4. **Artifacts** kısmından `sonuc-reels-mp4` dosyasını indir.

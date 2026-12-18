@@ -3,43 +3,81 @@
   "bolum_etiketi": "BÖLÜM 1",
   "ana_baslik": "ZOMBİ İSTİLASI BAŞLADI",
   "ses": "tr-TR-AhmetNeural",
+  "ses_pitch": "-8Hz",
+  "ses_hiz": "-4%",
+  "harita_stili": "dunya",
   "sahneler": [
     {
       "ust_baslik": "1. DALGA: İLK VAKA",
       "metin": "Gece saat üçte tüm telefonlara aynı acil durum uyarısı geldi. Salgın liman bölgesinden hızla yayılıyor.",
       "renk": "#ff3b30",
-      "merkez": [
-        0.52,
-        0.44
+      "ulke_kodlari": [
+        "TUR"
       ],
+      "odak": [
+        41.01,
+        28.98
+      ],
+      "zoom_baslangic": 2.2,
+      "zoom_bitis": 4.2,
       "vurgu_kelime": "liman"
     },
     {
       "ust_baslik": "2. DALGA: KARANTİNA",
-      "metin": "Yetkililer ana köprüleri ve otoyolları kapattı. Şehir merkezinde elektrikler tamamen kesildi.",
+      "metin": "Avrupa ve Balkanlar sınır kapılarını birer birer kapattı. Şehir merkezlerinde elektrikler tamamen kesildi.",
       "renk": "#ff9500",
-      "merkez": [
-        0.46,
-        0.48
+      "ulke_kodlari": [
+        "TUR",
+        "BGR",
+        "GRC",
+        "SRB",
+        "ROU"
       ],
-      "vurgu_kelime": "köprüleri"
+      "odak": [
+        42.7,
+        24.5
+      ],
+      "zoom_baslangic": 3.0,
+      "zoom_bitis": 3.8,
+      "vurgu_kelime": "sınır"
     },
     {
-      "ust_baslik": "3. DALGA: İLK 24 SAAT",
-      "metin": "Şimdi tek bir karar vermen gerekiyor. Ya erzak için şehre döneceksin ya da kuzeydeki dağlara çıkacaksın.",
+      "ust_baslik": "3. DALGA: KÜRESEL ALARM",
+      "metin": "Kriz artık tek bir bölgeyle sınırlı değil. Hava sahaları kapatıldı ve tüm kıta tam karantinaya alındı.",
       "renk": "#0a84ff",
-      "merkez": [
-        0.58,
-        0.4
+      "ulke_kodlari": [
+        "TUR",
+        "DEU",
+        "AUT",
+        "ITA",
+        "FRA",
+        "UKR",
+        "POL",
+        "BGR",
+        "GRC"
       ],
-      "vurgu_kelime": "karar"
+      "odak": [
+        47.5,
+        16.5
+      ],
+      "zoom_baslangic": 2.6,
+      "zoom_bitis": 2.0,
+      "vurgu_kelime": "karantinaya"
     }
   ],
-  "final": {
-    "baslik": "SEN NE YAPARDIN?",
-    "secenek_a": "A) ŞEHRE DÖNÜP ERZAK TOPLA",
-    "secenek_b": "B) DAĞLARA DOĞRU KAÇ",
-    "cagri": "Yoruma A veya B yaz! Part 2'de en çok oylananı anlatacağım.",
-    "metin": "Peki sen ne yapardın? A seçeneği, şehre dönüp erzak toplamak. B seçeneği, dağlara doğru kaçmak. Yoruma yaz, ikinci bölümde en çok oylananı anlatacağım."
+  "kapanis": {
+    "ust_baslik": "BÖLÜM 1 SONU",
+    "alt_yazi": "Devamı 2. Bölümde...",
+    "renk": "#ff3b30",
+    "odak": [
+      41.01,
+      28.98
+    ],
+    "zoom_baslangic": 3.2,
+    "zoom_bitis": 1.6,
+    "ulke_kodlari": [
+      "TUR"
+    ],
+    "metin": "İlk yirmi dört saat doldu ama asıl kabus henüz yeni başlıyor. Devamı ikinci bölümde."
   }
 }
