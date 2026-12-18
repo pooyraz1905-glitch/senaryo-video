@@ -1,12 +1,7 @@
-# Senaryo Reels Üretici v5 (Tam Paket)
+# Senaryo Reels Üretici v6
 
-## İçerik
-- **senaryo.json:** "İstanbul Boğazı 30 Gün Kapanırsa?" (6 sahnelik, baştan sona bağlantılı senaryo)
-- **uret.py:** Sahneye göre farklı harita/renk/efekt ve üçlü ses motoru (ElevenLabs -> Gemini TTS -> Edge TTS `tr-TR-EmelNeural`)
-- **.github/workflows/video_uret.yml:** GitHub Actions otomatik video üretim akışı
-- **requirements.txt:** Gerekli Python paketleri
-
-## Kullanım
-1. ZIP içindeki dosyaları (`.github/workflows/video_uret.yml` dahil) GitHub reponun ana dizinine yükleyip eskisinin üzerine yaz.
-2. (İsteğe bağlı) `Settings -> Secrets and variables -> Actions` kısmına `ELEVENLABS_API_KEY` ekle.
-3. **Actions -> Senaryo Video Uret -> Run workflow** ile çalıştır.
+## Yenilikler
+- **Daha kaliteli harita:** Radyal derinlikli okyanus gradyanı, `1800x3200` tuval + `BICUBIC` ölçekleme, yumuşak dış parlamalı (`GaussianBlur`) ülke sınırları ve derece etiketli taktik ızgara.
+- **Canlı şehir / boğaz işaretçileri:** İstanbul, Odesa, Köstence, Kapıkule, Belgrad, Viyana, Kahire, Süveyş Kanalı gibi kritik noktalarda nabız atan radar halkalı etiketler.
+- **Daha akıcı geçişler ve tutundurma:** Sahne başı/sonu yumuşak kararma geçişi ve altta video boyunca ilerleyen çubuk.
+- **Daha sürükleyici senaryo:** "İstanbul Boğazı 30 Gün Kapanırsa?" hikâyesi daha tempolu, merak uyandıran bağlaçlarla ve Süveyş Kanalı final kancasıyla yenilendi.
