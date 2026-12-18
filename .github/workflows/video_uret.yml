@@ -22,6 +22,7 @@ jobs:
 
       - name: Videoyu üret
         env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python uret.py
 
