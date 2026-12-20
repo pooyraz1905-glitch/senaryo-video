@@ -111,6 +111,32 @@ def dosya_indir(url, hedef):
             f.write(resp.read())
 
 
+def gcloud_tts_uret(metin, cikti_mp3, api_key, voice_name="tr-TR-Chirp3-HD-Charon"):
+    url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={api_key}"
+    payload = {
+        "input": {"text": metin.strip()},
+        "voice": {
+            "languageCode": "tr-TR",
+            "name": voice_name
+        },
+        "audioConfig": {
+            "audioEncoding": "MP3"
+        }
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        res = json.loads(resp.read().decode("utf-8"))
+
+    audio_b64 = res["audioContent"]
+    with open(cikti_mp3, "wb") as f:
+        f.write(base64.b64decode(audio_b64))
+
+
 def gemini_tts_uret(metin, cikti_wav, api_key, model="gemini-3.8-flash-tts", voice_name="Charon"):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
@@ -149,9 +175,10 @@ async def edge_tts_uret(metin, ses, pitch, rate, ham_yol):
 
 def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
     birlesik_metin = " ... \n\n".join(s["metin"].strip() for s in sahneler)
+    motor = str(ayarlar.get("ses_motoru", "elevenlabs_php")).strip().lower()
     ham_dosya = None
 
-    # 0) ÖNCELİK: PHP sunucusunun ElevenLabs ile üretip gönderdiği hazır MP3
+    # 1) PHP sunucusunun ElevenLabs ile üretip gönderdiği hazır MP3
     hazir_ses_url = str(ayarlar.get("hazir_ses_url", "")).strip()
     if hazir_ses_url:
         try:
@@ -163,9 +190,21 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
         except Exception as e:
             print(f"[TUM_SES] Hazır ses indirilemedi: {e}", flush=True)
 
-    # 1) Yedek: Gemini TTS
+    # 2) Seçili motor: Google Cloud TTS
+    gc_key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
+    if ham_dosya is None and motor == "gcloud_tts" and gc_key:
+        try:
+            mp3_yol = os.path.join(OUT_DIR, "tum_gcloud.mp3")
+            gcloud_ses = ayarlar.get("gcloud_ses", "tr-TR-Chirp3-HD-Charon")
+            gcloud_tts_uret(birlesik_metin, mp3_yol, gc_key, gcloud_ses)
+            print(f"[TUM_SES] Google Cloud TTS kullanıldı ({gcloud_ses})", flush=True)
+            ham_dosya = mp3_yol
+        except Exception as e:
+            print(f"[TUM_SES] Google Cloud TTS hatası: {e}", flush=True)
+
+    # 3) Seçili motor (veya yedek): Gemini TTS
     gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if ham_dosya is None and gm_key:
+    if ham_dosya is None and (motor == "gemini_tts" or motor == "elevenlabs_php") and gm_key:
         try:
             wav_yol = os.path.join(OUT_DIR, "tum_gemini.wav")
             gemini_tts_uret(
@@ -175,12 +214,12 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
                 model=ayarlar.get("gemini_model", "gemini-3.8-flash-tts"),
                 voice_name=ayarlar.get("gemini_ses", "Charon")
             )
-            print(f"[TUM_SES] Yedek ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')})", flush=True)
+            print(f"[TUM_SES] Gemini TTS kullanıldı ({ayarlar.get('gemini_ses', 'Charon')})", flush=True)
             ham_dosya = wav_yol
         except Exception as e:
-            print(f"[TUM_SES] Gemini hatası: {e}", flush=True)
+            print(f"[TUM_SES] Gemini TTS hatası: {e}", flush=True)
 
-    # 2) Yedek: Edge TTS
+    # 4) Seçili motor (veya son yedek): Edge TTS
     if ham_dosya is None:
         mp3_yol = os.path.join(OUT_DIR, "tum_edge.mp3")
         edge_ses = ayarlar.get("edge_ses", "tr-TR-AhmetNeural")
@@ -190,7 +229,7 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
             ayarlar.get("edge_hiz", "+4%"),
             mp3_yol
         ))
-        print(f"[TUM_SES] Yedek ses motoru: Edge TTS ({edge_ses})", flush=True)
+        print(f"[TUM_SES] Edge TTS kullanıldı ({edge_ses})", flush=True)
         ham_dosya = mp3_yol
 
     islenmis_tum = os.path.join(OUT_DIR, "tum_ses.m4a")
