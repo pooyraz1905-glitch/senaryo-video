@@ -111,6 +111,54 @@ def dosya_indir(url, hedef):
             f.write(resp.read())
 
 
+def sfx_karistir(idx, sahne, ana_ses_yolu):
+    sfx_url = str(sahne.get("sfx_url", "")).strip()
+    if not sfx_url:
+        return ana_ses_yolu
+
+    try:
+        seviye = float(sahne.get("sfx_seviye", 0.35))
+        seviye = max(0.01, min(1.0, seviye))
+    except (TypeError, ValueError):
+        seviye = 0.35
+
+    try:
+        gecikme = float(sahne.get("sfx_gecikme", 0.0))
+        gecikme = max(0.0, gecikme)
+    except (TypeError, ValueError):
+        gecikme = 0.0
+
+    delay_ms = int(round(gecikme * 1000))
+    sfx_ham = os.path.join(OUT_DIR, f"sahne_{idx}_sfx_raw")
+    sfx_mix = os.path.join(OUT_DIR, f"sahne_{idx}_sfx_mix.m4a")
+
+    try:
+        dosya_indir(sfx_url, sfx_ham)
+        if os.path.getsize(sfx_ham) < 200:
+            print(f"[sahne_{idx}] UYARI: SFX dosyası çok küçük, atlandı: {sfx_url}", flush=True)
+            return ana_ses_yolu
+
+        filtre = (
+            f"[0:a]aresample=44100[ana];"
+            f"[1:a]aresample=44100,volume={seviye:.3f},adelay={delay_ms}|{delay_ms}[sfx];"
+            f"[ana][sfx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[out]"
+        )
+        subprocess.run([
+            "ffmpeg", "-y",
+            "-i", ana_ses_yolu,
+            "-i", sfx_ham,
+            "-filter_complex", filtre,
+            "-map", "[out]",
+            "-c:a", "aac", "-b:a", "192k",
+            sfx_mix
+        ], check=True)
+        print(f"[sahne_{idx}] SFX eklendi: {sfx_url} (seviye={seviye}, gecikme={gecikme}s)", flush=True)
+        return sfx_mix
+    except Exception as e:
+        print(f"[sahne_{idx}] UYARI: SFX eklenemedi ({e}), normal sesle devam ediliyor.", flush=True)
+        return ana_ses_yolu
+
+
 def gcloud_tts_uret(metin, cikti_mp3, api_key, voice_name="tr-TR-Chirp3-HD-Charon"):
     url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={api_key}"
     payload = {
@@ -178,14 +226,14 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
     motor = str(ayarlar.get("ses_motoru", "elevenlabs_php")).strip().lower()
     ham_dosya = None
 
-    # 1) PHP sunucusunun ElevenLabs ile üretip gönderdiği hazır MP3
+    # 1) PHP sunucusunun ElevenLabs ile üretip gönderdiği veya panelden yüklenen hazır MP3
     hazir_ses_url = str(ayarlar.get("hazir_ses_url", "")).strip()
     if hazir_ses_url:
         try:
             mp3_yol = os.path.join(OUT_DIR, "hazir_elevenlabs.mp3")
             dosya_indir(hazir_ses_url, mp3_yol)
             if os.path.getsize(mp3_yol) > 1000:
-                print(f"[TUM_SES] Sunucudan hazır ElevenLabs sesi indirildi: {hazir_ses_url}", flush=True)
+                print(f"[TUM_SES] Sunucudan hazır ses indirildi: {hazir_ses_url}", flush=True)
                 ham_dosya = mp3_yol
         except Exception as e:
             print(f"[TUM_SES] Hazır ses indirilemedi: {e}", flush=True)
@@ -354,6 +402,7 @@ def cumle_overlay_hazirla(cumle_metni, vurgu_kelime):
 
 def sahne_uret(idx, toplam, sahne, islenmis_ses, ayarlar):
     ad = f"sahne_{idx}"
+    islenmis_ses = sfx_karistir(idx, sahne, islenmis_ses)
     ham_sure = ses_suresi(islenmis_ses) + 0.15
     toplam_kare = max(1, int(ham_sure * FPS))
     sure = toplam_kare / FPS
