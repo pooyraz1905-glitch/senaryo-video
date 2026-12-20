@@ -53,7 +53,6 @@ def metin_satirla(draw, text, font, max_width):
 
 
 def cumlelere_bol(metin, max_karakter=78):
-    """Metni cümle cümle böler; tek cümle çok uzunsa virgülden de böler."""
     metin = " ".join((metin or "").split())
     if not metin:
         return []
@@ -105,36 +104,14 @@ def sessizlikleri_bul(ses_yolu, noise_db="-30dB", min_dur=0.20):
     return noktalar
 
 
-def elevenlabs_tts_uret(metin, cikti_mp3, api_key, voice_id, model_id="eleven_multilingual_v2"):
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
-    payload = {
-        "text": metin,
-        "model_id": model_id,
-        "voice_settings": {
-            "stability": 0.42,
-            "similarity_boost": 0.80,
-            "style": 0.35,
-            "use_speaker_boost": True
-        }
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "xi-api-key": api_key,
-            "Accept": "audio/mpeg"
-        },
-        method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        data = resp.read()
-    with open(cikti_mp3, "wb") as f:
-        f.write(data)
+def dosya_indir(url, hedef):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        with open(hedef, "wb") as f:
+            f.write(resp.read())
 
 
 def gemini_tts_uret(metin, cikti_wav, api_key, model="gemini-3.8-flash-tts", voice_name="Charon"):
-    """Stil yönergesi göndermez; sadece okunacak metni gönderir (başta prompt okuma sorununu önler)."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": metin.strip()}]}],
@@ -171,31 +148,24 @@ async def edge_tts_uret(metin, ses, pitch, rate, ham_yol):
 
 
 def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
-    """Tüm sahneleri TEK API isteğiyle seslendirip sahnelere böler."""
     birlesik_metin = " ... \n\n".join(s["metin"].strip() for s in sahneler)
-    motor = str(ayarlar.get("ses_motoru", "gemini")).lower()
-    el_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-    gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
     ham_dosya = None
 
-    if motor in ("otomatik", "elevenlabs") and el_key:
+    # 0) ÖNCELİK: PHP sunucusunun ElevenLabs ile üretip gönderdiği hazır MP3
+    hazir_ses_url = str(ayarlar.get("hazir_ses_url", "")).strip()
+    if hazir_ses_url:
         try:
-            mp3_yol = os.path.join(OUT_DIR, "tum_el.mp3")
-            elevenlabs_tts_uret(
-                metin=birlesik_metin,
-                cikti_mp3=mp3_yol,
-                api_key=el_key,
-                voice_id=ayarlar.get("elevenlabs_voice_id", "JBFqnCBsd6RMkjVDRZzb"),
-                model_id=ayarlar.get("elevenlabs_model", "eleven_multilingual_v2")
-            )
-            print("[TUM_SES] Ses motoru: ElevenLabs (1 istek)", flush=True)
-            ham_dosya = mp3_yol
-        except urllib.error.HTTPError as e:
-            print(f"[TUM_SES] ElevenLabs HTTP {e.code}: {e.read().decode('utf-8', 'ignore')}", flush=True)
+            mp3_yol = os.path.join(OUT_DIR, "hazir_elevenlabs.mp3")
+            dosya_indir(hazir_ses_url, mp3_yol)
+            if os.path.getsize(mp3_yol) > 1000:
+                print(f"[TUM_SES] Sunucudan hazır ElevenLabs sesi indirildi: {hazir_ses_url}", flush=True)
+                ham_dosya = mp3_yol
         except Exception as e:
-            print(f"[TUM_SES] ElevenLabs hatası: {e}", flush=True)
+            print(f"[TUM_SES] Hazır ses indirilemedi: {e}", flush=True)
 
-    if ham_dosya is None and motor in ("otomatik", "gemini") and gm_key:
+    # 1) Yedek: Gemini TTS
+    gm_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if ham_dosya is None and gm_key:
         try:
             wav_yol = os.path.join(OUT_DIR, "tum_gemini.wav")
             gemini_tts_uret(
@@ -205,13 +175,12 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
                 model=ayarlar.get("gemini_model", "gemini-3.8-flash-tts"),
                 voice_name=ayarlar.get("gemini_ses", "Charon")
             )
-            print(f"[TUM_SES] Ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')}) (1 istek)", flush=True)
+            print(f"[TUM_SES] Yedek ses motoru: Gemini TTS ({ayarlar.get('gemini_ses', 'Charon')})", flush=True)
             ham_dosya = wav_yol
-        except urllib.error.HTTPError as e:
-            print(f"[TUM_SES] Gemini HTTP {e.code}: {e.read().decode('utf-8', 'ignore')}", flush=True)
         except Exception as e:
             print(f"[TUM_SES] Gemini hatası: {e}", flush=True)
 
+    # 2) Yedek: Edge TTS
     if ham_dosya is None:
         mp3_yol = os.path.join(OUT_DIR, "tum_edge.mp3")
         edge_ses = ayarlar.get("edge_ses", "tr-TR-AhmetNeural")
@@ -221,7 +190,7 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
             ayarlar.get("edge_hiz", "+4%"),
             mp3_yol
         ))
-        print(f"[TUM_SES] Ses motoru: Edge TTS ({edge_ses}) (1 istek)", flush=True)
+        print(f"[TUM_SES] Yedek ses motoru: Edge TTS ({edge_ses})", flush=True)
         ham_dosya = mp3_yol
 
     islenmis_tum = os.path.join(OUT_DIR, "tum_ses.m4a")
@@ -277,13 +246,6 @@ def tek_seferde_ses_uret_ve_bol(sahneler, ayarlar):
     return parca_sesler
 
 
-def dosya_indir(url, hedef):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        with open(hedef, "wb") as f:
-            f.write(resp.read())
-
-
 def statik_overlay_hazirla(renk_rgb, etiket, ust_baslik, kanal_adi):
     ov = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(ov, "RGBA")
@@ -323,7 +285,6 @@ def statik_overlay_hazirla(renk_rgb, etiket, ust_baslik, kanal_adi):
 
 
 def cumle_overlay_hazirla(cumle_metni, vurgu_kelime):
-    """Tek cümlelik ince altyazı kutusu."""
     ov = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(ov, "RGBA")
     font_sub = load_font(40, True)
